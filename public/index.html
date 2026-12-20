@@ -1,85 +1,208 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#030a16">
-  <title>J.A.R.V.I.S. — Personal AI</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07091b">
+  <title>J.A.R.V.I.S. — Night Mode</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
 </head>
+
 <body>
-  <div class="scanlines"></div>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">J</span><div><b>J.A.R.V.I.S.</b><small>PERSONAL INTELLIGENCE SYSTEM</small></div></div>
-    <div class="system-state"><i></i><span id="systemLabel">SYSTEM INITIALIZING</span></div>
-    <div class="clock" id="clock">--:--:--</div>
-  </header>
+  <div class="night-scene">
+    <div class="moon"></div>
+    <div class="city"></div>
+  </div>
 
-  <main class="dashboard">
-    <aside class="side left-side">
-      <section class="panel status-panel">
-        <div class="panel-head">SYSTEM STATUS <span>01</span></div>
-        <div class="status-orb"><div class="orb-inner">J</div></div>
-        <div class="status-word" id="statusWord">STANDBY</div>
-        <div class="meter"><span style="width:82%"></span></div>
-        <div class="micro-row"><span>CORE LINK</span><b>82%</b></div>
-        <div class="micro-row"><span>SECURITY</span><b class="good">ACTIVE</b></div>
-        <div class="micro-row"><span>VOICE</span><b id="voiceStatus">CHECKING</b></div>
-      </section>
-      <section class="panel">
-        <div class="panel-head">CONNECTIONS <span>02</span></div>
-        <div class="connection"><i class="dot" id="groqDot"></i><div><b>GROQ CORE</b><small id="groqText">Prüfe Verbindung…</small></div></div>
-        <div class="connection"><i class="dot" id="fishDot"></i><div><b>FISH AUDIO</b><small id="fishText">Prüfe Verbindung…</small></div></div>
-      </section>
-      <section class="panel quote-panel">
-        <div class="panel-head">DIRECTIVE</div>
-        <p>“At your service. Always.”</p>
-        <small>JARVIS PERSONAL PROTOCOL</small>
-      </section>
-    </aside>
+  <div class="app-shell">
 
-    <section class="core-area">
-      <div class="core-top"><span>NEURAL INTERFACE</span><span>MK · VII / ONLINE</span></div>
-      <div class="reactor-wrap">
-        <div class="reactor-ring ring-a"></div><div class="reactor-ring ring-b"></div>
-        <div class="reactor-ring ring-c"></div><div class="reactor-ring ring-d"></div>
-        <div class="reactor-center"><div class="reactor-glyph">J</div><small>J.A.R.V.I.S.</small><b id="coreState">READY</b></div>
-        <div class="orbit-label label-one">AI CORE <b>ACTIVE</b></div>
-        <div class="orbit-label label-two">VOICE LINK <b id="voiceLink">STANDBY</b></div>
-        <div class="orbit-label label-three">ENCRYPTION <b>SECURE</b></div>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-core">✦</div>
+        <div>
+          <strong>J.A.R.V.I.S.</strong>
+          <small>PERSONAL AI ASSISTANT</small>
+        </div>
       </div>
-      <div class="core-caption">PERSONAL ASSISTANT INTERFACE <span>///</span> AWAITING INPUT</div>
-    </section>
 
-    <aside class="side right-side">
-      <section class="panel">
-        <div class="panel-head">MISSION LOG <span>03</span></div>
-        <div class="log-list" id="logList"><p><time>00:00</time> System initialized.</p><p><time>00:00</time> Awaiting operator.</p></div>
-      </section>
-      <section class="panel">
-        <div class="panel-head">QUICK COMMANDS <span>04</span></div>
-        <button class="quick" data-prompt="Stell dich kurz vor.">IDENTIFY YOURSELF <b>↗</b></button>
-        <button class="quick" data-prompt="Gib mir eine kurze Lageübersicht für heute.">DAILY BRIEFING <b>↗</b></button>
-        <button class="quick" data-prompt="Erkläre mir, wobei du mir helfen kannst.">SYSTEM CAPABILITIES <b>↗</b></button>
-      </section>
-      <section class="panel mini-panel"><div class="panel-head">OPERATOR</div><b>AUTHORIZED USER</b><small>LOCAL SESSION · PRIVATE</small></section>
+      <div class="system-pill">
+        <span class="pulse-dot"></span>
+        <div>
+          <strong id="systemLabel">SYSTEM STARTET</strong>
+          <small id="systemDetail">Verbindung wird geprüft</small>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-link active" type="button">
+          <span>◉</span> Chat
+        </button>
+
+        <button class="nav-link" id="voiceToggle" type="button">
+          <span>♫</span>
+          <span id="voiceToggleText">Sprachausgabe: Aus</span>
+        </button>
+
+        <button class="nav-link" id="clearChat" type="button">
+          <span>⌫</span> Chat leeren
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <h3>VERBINDUNGEN</h3>
+
+        <div class="service-row">
+          <span>Groq AI</span>
+          <strong id="groqStatus">Prüfe...</strong>
+        </div>
+
+        <div class="service-row">
+          <span>Fish Audio</span>
+          <strong id="fishStatus">Prüfe...</strong>
+        </div>
+
+        <p class="small-note">J.A.R.V.I.S. · NIGHT EDITION</p>
+      </div>
     </aside>
-  </main>
 
-  <section class="console panel">
-    <div class="console-head"><div><span class="live-dot"></span> LIVE COMMUNICATION CHANNEL</div><small id="messageCount">0 MESSAGES</small></div>
-    <div class="chat" id="chat">
-      <div class="welcome"><span class="welcome-icon">J</span><div><b>Guten Tag.</b><p>J.A.R.V.I.S. ist bereit. Wie kann ich Ihnen behilflich sein?</p></div></div>
-    </div>
-    <form id="chatForm" class="composer">
-      <button type="button" class="mic-btn" id="micBtn" title="Spracheingabe">🎙</button>
-      <input id="messageInput" autocomplete="off" placeholder="Nachricht an J.A.R.V.I.S. eingeben…" maxlength="4000">
-      <label class="speak-toggle"><input type="checkbox" id="speakToggle" checked><span>VOICE</span></label>
-      <button class="send-btn" id="sendBtn" type="submit">SEND <b>➤</b></button>
-    </form>
-    <div class="console-foot"><span>GROQ NEURAL ENGINE</span><span>FISH AUDIO SYNTHESIS</span><span>END-TO-END KEY PROTECTION</span></div>
-  </section>
-  <footer>J.A.R.V.I.S. PERSONAL SYSTEM <span>BUILD 1.0.0</span><span>NOT CONNECTED TO EXTERNAL DEVICES</span></footer>
-  <script src="/app.js"></script>
+    <main class="main-content">
+
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">YOUR PERSONAL AI</span>
+          <h1>Guten Abend, Sir.</h1>
+          <p>Die Nacht gehört den guten Ideen.</p>
+        </div>
+
+        <div class="top-meta">
+          <span class="clock-pill" id="clock">--:--</span>
+          <span class="mode-pill">☾ Night Chill</span>
+        </div>
+      </header>
+
+      <section class="chat-panel">
+
+        <div class="chat-panel-head">
+          <div class="assistant-mark">✦</div>
+
+          <div>
+            <strong>J.A.R.V.I.S.</strong>
+            <small>Bereit, dir zuzuhören.</small>
+          </div>
+
+          <span class="online-label">
+            <i></i> ONLINE
+          </span>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite">
+          <article class="message assistant">
+            <div class="message-avatar">J</div>
+            <div class="message-body">
+              <div class="message-name">
+                J.A.R.V.I.S. <time>Jetzt</time>
+              </div>
+              <p>Guten Abend, Sir. 🌙
+              Wie kann ich Ihnen heute helfen?</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="quick-prompts">
+          <span>QUICK START</span>
+
+          <button type="button" data-prompt="Hilf mir, meinen Tag zu planen.">
+            Plan meinen Tag
+          </button>
+
+          <button type="button" data-prompt="Erkläre mir etwas Neues.">
+            Lernmodus
+          </button>
+
+          <button type="button" data-prompt="Gib mir eine kreative Idee.">
+            Kreative Idee
+          </button>
+        </div>
+
+        <form id="chatForm" class="chat-composer">
+          <textarea
+            id="messageInput"
+            rows="1"
+            placeholder="Schreib J.A.R.V.I.S. eine Nachricht..."
+            required
+          ></textarea>
+
+          <button
+            type="button"
+            id="micButton"
+            class="icon-button"
+            aria-label="Spracheingabe"
+          >🎙</button>
+
+          <button type="submit" id="sendButton" class="send-button">
+            ➤
+          </button>
+        </form>
+
+        <div class="chat-foot">
+          <span id="voiceHint">Sprachausgabe ist deaktiviert.</span>
+          <span>ENTER zum Senden · SHIFT + ENTER für neue Zeile</span>
+        </div>
+
+      </section>
+    </main>
+
+    <aside class="rightbar">
+
+      <div class="widget chill-widget">
+        <div class="widget-head">
+          <span>CHILL MODE</span>
+          <span>☾</span>
+        </div>
+
+        <div class="chill-orb">✦</div>
+
+        <h2>Night Vibes</h2>
+        <p>Ruhig bleiben. Klar denken.</p>
+
+        <div class="equalizer">
+          <i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i>
+        </div>
+      </div>
+
+      <div class="widget">
+        <div class="widget-head">
+          <span>SYSTEM STATUS</span>
+          <span class="live">LIVE</span>
+        </div>
+
+        <div class="metric">
+          <span>KI-Kern</span>
+          <strong id="groqDetail">Wird geprüft</strong>
+        </div>
+
+        <div class="metric">
+          <span>Sprach-Engine</span>
+          <strong id="fishDetail">Wird geprüft</strong>
+        </div>
+
+        <div class="metric">
+          <span>Modus</span>
+          <strong>Night Chill</strong>
+        </div>
+      </div>
+
+      <div class="quote-widget">
+        <span>„</span>
+        <p>Auch die längste Nacht beginnt mit einem kleinen Gedanken.</p>
+        <small>— J.A.R.V.I.S.</small>
+      </div>
+
+    </aside>
+  </div>
 </body>
 </html>
