@@ -1,128 +1,258 @@
-const $ = (id) => document.getElementById(id);
-const messages = [];
-let busy = false;
-let currentAudio = null;
 
-function log(text) {
-  const p = document.createElement("p");
-  const t = document.createElement("time");
-  t.textContent = new Date().toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"});
-  p.append(t, document.createTextNode(" " + text));
-  $("logList").prepend(p);
-  while ($("logList").children.length > 5) $("logList").lastChild.remove();
-}
+const messages = document.getElementById("messages");
+const form = document.getElementById("chatForm");
+const input = document.getElementById("messageInput");
+const sendButton = document.getElementById("sendButton");
+
+let conversation = [];
+let voiceEnabled = false;
+let busy = false;
+
 function addMessage(role, text) {
-  const row = document.createElement("div");
-  row.className = `message ${role}`;
-  const bubble = document.createElement("div");
-  bubble.className = "bubble";
-  const name = document.createElement("b");
-  name.textContent = role === "user" ? "SIE" : "J.A.R.V.I.S.";
-  const content = document.createElement("div");
-  content.textContent = text;
-  bubble.append(name, content);
-  row.append(bubble);
-  $("chat").append(row);
-  $("chat").scrollTop = $("chat").scrollHeight;
-  $("messageCount").textContent = `${messages.length} MESSAGES`;
+  const article = document.createElement("article");
+  article.className = `message ${role}`;
+
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.textContent = role === "assistant" ? "J" : "S";
+
+  const body = document.createElement("div");
+  body.className = "message-body";
+
+  const name = document.createElement("div");
+  name.className = "message-name";
+  name.textContent = role === "assistant" ? "J.A.R.V.I.S." : "SIR";
+
+  const time = document.createElement("time");
+  time.textContent = new Date().toLocaleTimeString("de-DE", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  name.appendChild(time);
+
+  const paragraph = document.createElement("p");
+  paragraph.textContent = text;
+
+  body.append(name, paragraph);
+  article.append(avatar, body);
+  messages.appendChild(article);
+
+  messages.scrollTop = messages.scrollHeight;
+
+  return paragraph;
 }
+
+function updateClock() {
+  const clock = document.getElementById("clock");
+
+  if (clock) {
+    clock.textContent = new Date().toLocaleTimeString("de-DE", {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
 async function checkStatus() {
   try {
-    const s = await fetch("/api/status").then(r => r.json());
-    $("groqDot").classList.toggle("on", s.groq);
-    $("fishDot").classList.toggle("on", s.fish);
-    $("groqText").textContent = s.groq ? "API KEY CONFIGURED" : "API KEY MISSING";
-    $("fishText").textContent = s.fish ? "API KEY CONFIGURED" : "API KEY MISSING";
-    $("voiceStatus").textContent = s.fish ? "ONLINE" : "OFFLINE";
-    $("voiceLink").textContent = s.fish ? "ONLINE" : "OFFLINE";
-    $("systemLabel").textContent = s.groq ? "CORE LINK ESTABLISHED" : "SETUP REQUIRED";
-    $("statusWord").textContent = s.groq ? "ONLINE" : "SETUP";
-    $("coreState").textContent = s.groq ? "READY" : "CONFIG";
-  } catch {
-    $("systemLabel").textContent = "SERVER OFFLINE";
-    $("statusWord").textContent = "OFFLINE";
+    const response = await fetch("/api/status");
+    const status = await response.json();
+
+    document.getElementById("groqStatus").textContent =
+      status.groq ? "Online ✓" : "Fehlt ✕";
+
+    document.getElementById("fishStatus").textContent =
+      status.fish ? "Online ✓" : "Fehlt ✕";
+
+    document.getElementById("groqDetail").textContent =
+      status.groq ? "Verbunden" : "Nicht verbunden";
+
+    document.getElementById("fishDetail").textContent =
+      status.fish ? "Bereit" : "Nicht verbunden";
+
+    document.getElementById("systemLabel").textContent =
+      status.groq ? "SYSTEM ONLINE" : "SYSTEM PRÜFEN";
+
+    document.getElementById("systemDetail").textContent =
+      status.groq ? "Bereit, Sir." : "Groq-Verbindung fehlt";
+
+  } catch (error) {
+    document.getElementById("systemLabel").textContent = "OFFLINE";
+    document.getElementById("systemDetail").textContent =
+      "Server nicht erreichbar";
   }
 }
+
 async function speak(text) {
+  if (!voiceEnabled) return;
+
   try {
     const response = await fetch("/api/speak", {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({text})
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ text })
     });
+
     if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      log(err.error || "Fish Audio nicht verfügbar.");
-      return;
+      throw new Error("Sprachausgabe fehlgeschlagen.");
     }
-    if (currentAudio) currentAudio.pause();
-    const blob = await response.blob();
-    currentAudio = new Audio(URL.createObjectURL(blob));
-    await currentAudio.play();
-  } catch { log("Sprachausgabe fehlgeschlagen."); }
+
+    const audioBlob = await response.blob();
+    const audioUrl = URL.createObjectURL(audioBlob);
+    const audio = new Audio(audioUrl);
+
+    audio.onended = () => URL.revokeObjectURL(audioUrl);
+    await audio.play();
+
+  } catch (error) {
+    console.error("Audio:", error);
+    document.getElementById("voiceHint").textContent =
+      "Sprachausgabe konnte nicht gestartet werden.";
+  }
 }
+
 async function sendMessage(text) {
   text = text.trim();
+
   if (!text || busy) return;
+
   busy = true;
-  $("sendBtn").disabled = true;
-  messages.push({role:"user", content:text});
+  sendButton.disabled = true;
+
   addMessage("user", text);
-  $("messageInput").value = "";
-  $("statusWord").textContent = "PROCESSING";
-  $("coreState").textContent = "THINKING";
-  log("Eingabe empfangen.");
-  const pending = document.createElement("div");
-  pending.className = "message assistant";
-  pending.innerHTML = '<div class="bubble"><b>J.A.R.V.I.S.</b><div>Analysiere Anfrage…</div></div>';
-  $("chat").append(pending);
+  conversation.push({
+    role: "user",
+    content: text
+  });
+
+  input.value = "";
+
+  const loading = addMessage("assistant", "Einen Moment, Sir...");
+
   try {
     const response = await fetch("/api/chat", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({messages})
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: conversation
+      })
     });
+
     const data = await response.json();
-    pending.remove();
-    if (!response.ok) throw new Error(data.error || "Anfrage fehlgeschlagen.");
-    messages.push({role:"assistant", content:data.reply});
-    addMessage("assistant", data.reply);
-    log("Antwort generiert.");
-    if ($("speakToggle").checked) await speak(data.reply);
-  } catch (err) {
-    pending.remove();
-    addMessage("assistant", `Verbindungsfehler: ${err.message}`);
-    log("Fehler bei der Verarbeitung.");
+
+    if (!response.ok) {
+      throw new Error(data.error || "KI-Verbindung fehlgeschlagen.");
+    }
+
+    const reply = data.reply ||
+      "Entschuldigung, Sir. Ich konnte keine Antwort erzeugen.";
+
+    loading.textContent = reply;
+
+    conversation.push({
+      role: "assistant",
+      content: reply
+    });
+
+    if (conversation.length > 30) {
+      conversation = conversation.slice(-30);
+    }
+
+    if (voiceEnabled) {
+      await speak(reply);
+    }
+
+  } catch (error) {
+    loading.textContent = "Verbindungsfehler: " + error.message;
   } finally {
     busy = false;
-    $("sendBtn").disabled = false;
-    $("statusWord").textContent = "STANDBY";
-    $("coreState").textContent = "READY";
-    $("messageInput").focus();
+    sendButton.disabled = false;
+    input.focus();
+    messages.scrollTop = messages.scrollHeight;
   }
 }
-$("chatForm").addEventListener("submit", e => {
-  e.preventDefault();
-  sendMessage($("messageInput").value);
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  sendMessage(input.value);
 });
-document.querySelectorAll(".quick").forEach(btn => btn.addEventListener("click", () => sendMessage(btn.dataset.prompt)));
-$("micBtn").addEventListener("click", () => {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    log("Spracheingabe wird von diesem Browser nicht unterstützt. Bitte Tastatur-Diktat des iPads verwenden.");
-    $("messageInput").focus();
-    return;
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    form.requestSubmit();
   }
+});
+
+document.getElementById("voiceToggle").addEventListener("click", () => {
+  voiceEnabled = !voiceEnabled;
+
+  document.getElementById("voiceToggleText").textContent =
+    voiceEnabled ? "Sprachausgabe: An" : "Sprachausgabe: Aus";
+
+  document.getElementById("voiceHint").textContent =
+    voiceEnabled
+      ? "J.A.R.V.I.S. spricht jetzt."
+      : "Sprachausgabe ist deaktiviert.";
+});
+
+document.getElementById("clearChat").addEventListener("click", () => {
+  conversation = [];
+  messages.replaceChildren();
+
+  addMessage(
+    "assistant",
+    "Chat zurückgesetzt, Sir. Ich bin wieder bereit. 🌙"
+  );
+});
+
+document.querySelectorAll("[data-prompt]").forEach(button => {
+  button.addEventListener("click", () => {
+    sendMessage(button.dataset.prompt);
+  });
+});
+
+// Mikrofon-Eingabe, sofern der Browser sie unterstützt
+const micButton = document.getElementById("micButton");
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
   const recognition = new SpeechRecognition();
+
   recognition.lang = "de-DE";
+  recognition.continuous = false;
   recognition.interimResults = false;
-  recognition.onstart = () => log("Ich höre zu…");
-  recognition.onresult = e => {
-    $("messageInput").value = e.results[0][0].transcript;
-    $("messageInput").focus();
+
+  micButton.addEventListener("click", () => {
+    recognition.start();
+    micButton.textContent = "🔴";
+  });
+
+  recognition.onresult = event => {
+    input.value = event.results[0][0].transcript;
+    micButton.textContent = "🎙";
+    input.focus();
   };
-  recognition.onerror = () => log("Spracheingabe konnte nicht gestartet werden.");
-  recognition.start();
-});
-function tick() {
-  $("clock").textContent = new Date().toLocaleTimeString("de-DE");
+
+  recognition.onend = () => {
+    micButton.textContent = "🎙";
+  };
+
+  recognition.onerror = () => {
+    micButton.textContent = "🎙";
+  };
+} else {
+  micButton.disabled = true;
+  micButton.title = "Spracheingabe wird von diesem Browser nicht unterstützt.";
 }
-tick(); setInterval(tick, 1000); checkStatus();
+
+checkStatus();
